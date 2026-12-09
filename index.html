@@ -77,7 +77,7 @@
           <span class="ico">🏗️</span>
           <div class="label">Material Cost</div>
           <div class="value" id="stat-material">₹0</div>
-          <div class="sub">Materials only</div>
+          <div class="sub">Excl. all labour charges</div>
         </div>
         <div class="stat-tile info">
           <span class="ico">📋</span>
@@ -663,21 +663,35 @@
         </div>
 
         <div class="form-group">
-          <label>Labour Charge (₹)</label>
+          <label>Labour Charge (₹) <span style="font-size:.7rem;color:var(--muted)">Separate from material</span></label>
           <input id="entry-labour" type="number" min="0" step="any" placeholder="0"/>
         </div>
 
-        <div class="form-group">
-          <label>Bill / Actual Price (₹) <span style="font-size:.7rem;color:var(--muted)">Market/invoice amount</span></label>
-          <input id="entry-actual" type="number" min="0" step="any" placeholder="0" required/>
+        <!-- Live calc hint -->
+        <div id="calc-hint" style="grid-column:1/-1;display:none;font-size:.8rem;font-weight:700;padding:8px 12px;background:var(--active-bg);border-radius:8px;color:var(--primary);border:1px solid var(--border)">
         </div>
+
         <div class="form-group">
-          <label>Amount Paid (₹) <span style="font-size:.7rem;color:#1a7a5e;font-weight:700">← What you actually gave</span></label>
-          <input id="entry-paid" type="number" min="0" step="any" placeholder="0" required
+          <label>Bill / Actual Price (₹)
+            <span style="font-size:.7rem;color:var(--muted)">Full invoice amount (material + labour)</span>
+          </label>
+          <input id="entry-actual" type="number" min="0" step="any" placeholder="Auto-calculated"/>
+        </div>
+
+        <div class="form-group">
+          <label>Amount Paid (₹)
+            <span style="font-size:.7rem;color:#1a7a5e;font-weight:700">← What you actually handed over</span>
+          </label>
+          <input id="entry-paid" type="number" min="0" step="any" placeholder="Auto-calculated"
                  style="border-color:#1a7a5e"/>
         </div>
-        <div style="grid-column:1/-1;font-size:.78rem;padding:8px 10px;background:var(--card2);border-radius:8px;border:1px solid var(--border);color:var(--muted)">
-          💡 <strong>Bill/Actual</strong> = the invoice amount. <strong>Amount Paid</strong> = what you handed over (can be less if partial payment). The <em>Amount Paid</em> is what counts in all totals.
+
+        <div style="grid-column:1/-1;font-size:.78rem;padding:8px 12px;background:var(--card2);border-radius:8px;border:1px solid var(--border);color:var(--muted);line-height:1.6">
+          💡 <strong>How it works:</strong><br>
+          • <strong>Qty × Rate</strong> = Material cost (auto-fills Bill/Actual)<br>
+          • <strong>Material + Labour</strong> = Total bill (shown in hint above)<br>
+          • <strong>Amount Paid</strong> = what you gave (can be less for partial payment)<br>
+          • Only <em>Amount Paid</em> counts in all totals &amp; dashboard
         </div>
 
         <div class="form-group" style="grid-column:1/-1">
@@ -703,8 +717,9 @@
     </div>
 
     <!-- Summary row -->
-    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px">
-      <div class="summary-pill">💰 Total: <strong id="cat-detail-total">₹0</strong></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">
+      <div class="summary-pill">💰 Total Paid: <strong id="cat-detail-total">₹0</strong></div>
+      <div class="summary-pill" id="mat-only-pill" style="display:none">🏗️ Material Only: <strong id="cat-detail-mat-only">₹0</strong></div>
       <div class="summary-pill">👷 Labour: <strong id="cat-detail-labour">₹0</strong></div>
       <div class="summary-pill">📋 <strong id="cat-detail-count">0 entries</strong></div>
     </div>

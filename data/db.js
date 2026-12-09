@@ -122,30 +122,32 @@ function getSummary() {
   const totalPaid     = entries.reduce((s,e) => s + (e.paidPrice||e.totalPrice||0), 0);
   const totalActual   = entries.reduce((s,e) => s + (e.actualPrice||e.totalPrice||0), 0);
   const totalLabour   = entries.reduce((s,e) => s + (e.labourCharge||0), 0);
-  // byCategory uses paidPrice for what's been paid
+  // materialOnly = total paid minus all labour charges
+  const totalMaterialOnly = Math.max(0, totalPaid - totalLabour);
   const byCategory = {};
   entries.forEach(e => {
     byCategory[e.category] = (byCategory[e.category]||0) + (e.paidPrice||e.totalPrice||0);
   });
-  return { totalMaterial: totalPaid, totalActual, totalLabour, byCategory, count: entries.length };
+  return { totalMaterial: totalPaid, totalActual, totalLabour, totalMaterialOnly, byCategory, count: entries.length };
 }
 
 function getCategoryStats(cat) {
   const entries = getEntriesByCategory(cat);
-  const total   = entries.reduce((s,e) => s + (e.paidPrice||e.totalPrice||0), 0);
-  const actual  = entries.reduce((s,e) => s + (e.actualPrice||e.totalPrice||0), 0);
-  const labour  = entries.reduce((s,e) => s + (e.labourCharge||0), 0);
+  const total       = entries.reduce((s,e) => s + (e.paidPrice||e.totalPrice||0), 0);
+  const actual     = entries.reduce((s,e) => s + (e.actualPrice||e.totalPrice||0), 0);
+  const labour     = entries.reduce((s,e) => s + (e.labourCharge||0), 0);
+  const matOnly    = Math.max(0, total - labour);  // material excl. labour
   const byItem  = {};
   entries.forEach(e => {
-    if (!byItem[e.material]) byItem[e.material] = { qty:0, unit:e.unit, paid:0, actual:0, entries:[] };
+    if (!byItem[e.material]) byItem[e.material] = { qty:0, unit:e.unit, paid:0, actual:0, labour:0, entries:[] };
     byItem[e.material].qty    += (e.quantity||0);
     byItem[e.material].paid   += (e.paidPrice||e.totalPrice||0);
     byItem[e.material].actual += (e.actualPrice||e.totalPrice||0);
+    byItem[e.material].labour += (e.labourCharge||0);
     byItem[e.material].entries.push(e);
-    // keep total alias for backward compat
-    byItem[e.material].total = byItem[e.material].paid;
+    byItem[e.material].total  = byItem[e.material].paid;  // alias
   });
-  return { entries, total, actual, labour, byItem, count: entries.length };
+  return { entries, total, actual, labour, matOnly, byItem, count: entries.length };
 }
 
 // ---- Mason Contract ----

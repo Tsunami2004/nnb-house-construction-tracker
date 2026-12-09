@@ -54,11 +54,8 @@ function renderDashboard() {
 
   document.getElementById('stat-total').textContent    = fmt(summary.totalMaterial);    // total paid
   document.getElementById('stat-entries').textContent  = summary.count;
-  // material-only: exclude pure labour entries
-  const matOnly = entries
-    .filter(e => !CATEGORY_META[e.category]?.isLabour)
-    .reduce((s,e) => s+paidOf(e), 0);
-  document.getElementById('stat-material').textContent = fmt(matOnly);
+  // material-only: total paid minus all labour charges
+  document.getElementById('stat-material').textContent = fmt(summary.totalMaterialOnly);
 
   // Category breakdown
   const tbody = document.getElementById('cat-breakdown');
@@ -154,6 +151,13 @@ function openCategoryDetail(cat) {
   document.getElementById('cat-detail-total').textContent  = fmt(stats.total);
   document.getElementById('cat-detail-labour').textContent = fmt(stats.labour);
   document.getElementById('cat-detail-count').textContent  = stats.count+' entries';
+  // Add material-only display
+  const matOnlyEl = document.getElementById('cat-detail-mat-only');
+  if(matOnlyEl) {
+    matOnlyEl.textContent = fmt(stats.matOnly);
+    const pill = document.getElementById('mat-only-pill');
+    if(pill) pill.style.display = stats.labour > 0 ? '' : 'none';
+  }
   document.getElementById('cat-detail-pct').textContent    = pct+'% of total paid';
   document.getElementById('cat-pct-bar').style.width       = pct+'%';
   document.getElementById('cat-pct-bar').style.background  = meta.color;
@@ -413,39 +417,63 @@ function autoCalcActual() {
   const qty    = parseFloat(document.getElementById('entry-quantity').value)||0;
   const rate   = parseFloat(document.getElementById('entry-rate').value)||0;
   const labour = parseFloat(document.getElementById('entry-labour').value)||0;
-  const calc   = qty*rate + labour;
-  if(calc>0) {
-    document.getElementById('entry-actual').value = calc.toFixed(0);
-    // Always keep paid in sync with actual while user is typing
-    // (user can override paid independently after they're done with qty/rate)
-    document.getElementById('entry-paid').value = calc.toFixed(0);
+  const matCost = qty * rate;              // material cost excluding labour
+  const total   = matCost + labour;        // total = material + labour
+
+  // Bill/Actual = full invoice amount (material + labour)
+  if(total > 0)   document.getElementById('entry-actual').value = total.toFixed(0);
+  else if(matCost > 0) document.getElementById('entry-actual').value = matCost.toFixed(0);
+
+  // Amount Paid mirrors Actual by default — user can override for partial payments
+  const paidEl = document.getElementById('entry-paid');
+  if(total > 0)   paidEl.value = total.toFixed(0);
+  else if(matCost > 0) paidEl.value = matCost.toFixed(0);
+
+  // Show live material-only breakdown hint
+  const hintEl = document.getElementById('calc-hint');
+  if(hintEl) {
+    if(matCost > 0 && labour > 0) {
+      hintEl.textContent = `Material: ₹${matCost.toLocaleString('en-IN')}  +  Labour: ₹${labour.toLocaleString('en-IN')}  =  Total: ₹${total.toLocaleString('en-IN')}`;
+      hintEl.style.display = '';
+    } else if(matCost > 0) {
+      hintEl.textContent = `Material: ₹${matCost.toLocaleString('en-IN')}`;
+      hintEl.style.display = '';
+    } else {
+      hintEl.style.display = 'none';
+    }
   }
 }
 
 function saveEntry() {
-  const actual = parseFloat(document.getElementById('entry-actual').value)||0;
-  const paid   = parseFloat(document.getElementById('entry-paid').value)||0;
+  const qty     = parseFloat(document.getElementById('entry-quantity').value)||0;
+  const rate    = parseFloat(document.getElementById('entry-rate').value)||0;
+  const labour  = parseFloat(document.getElementById('entry-labour').value)||0;
+  const actual  = parseFloat(document.getElementById('entry-actual').value)||0;
+  const paid    = parseFloat(document.getElementById('entry-paid').value)||0;
+  const matCost = qty * rate;   // material cost excluding labour
+
   const entry = {
-    date:         document.getElementById('entry-date').value,
-    category:     document.getElementById('entry-category').value,
-    material:     document.getElementById('entry-material').value.trim(),
-    vendor:       document.getElementById('entry-vendor').value.trim(),
-    quantity:     parseFloat(document.getElementById('entry-quantity').value)||0,
-    unit:         document.getElementById('entry-unit').value,
-    rate:         parseFloat(document.getElementById('entry-rate').value)||0,
-    labourCharge: parseFloat(document.getElementById('entry-labour').value)||0,
-    actualPrice:  actual || paid,
-    paidPrice:    paid   || actual,
-    totalPrice:   paid   || actual,   // totalPrice mirrors paidPrice
-    floor:        document.getElementById('entry-floor').value,
-    notes:        document.getElementById('entry-notes').value.trim(),
+    date:          document.getElementById('entry-date').value,
+    category:      document.getElementById('entry-category').value,
+    material:      document.getElementById('entry-material').value.trim(),
+    vendor:        document.getElementById('entry-vendor').value.trim(),
+    quantity:      qty,
+    unit:          document.getElementById('entry-unit').value,
+    rate:          rate,
+    labourCharge:  labour,
+    materialPrice: matCost,                    // ← material only, excl labour
+    actualPrice:   actual || (matCost + labour) || paid,
+    paidPrice:     paid   || actual || (matCost + labour),
+    totalPrice:    paid   || actual || (matCost + labour),
+    floor:         document.getElementById('entry-floor').value,
+    notes:         document.getElementById('entry-notes').value.trim(),
   };
   if(!entry.material){ toast('⚠️ Material name is required!','#e74c3c'); return; }
   if(!entry.date)    { toast('⚠️ Date is required!','#e74c3c'); return; }
   if(editingId!==null){ updateEntry(editingId,entry); toast('✅ Entry updated!'); }
   else                { addEntry(entry); toast('✅ Entry added!'); }
-  closeModal();    // close entry form modal
-  refreshAll();    // refresh everything including re-opening category detail if it was open
+  closeModal();
+  refreshAll();
 }
 
 function confirmDelete(id) {
@@ -637,11 +665,12 @@ function exportCSV() {
   rows.push(['','','','','','','','','','','','',''].join(','));
   rows.push([`"GRAND TOTAL"`, '','','','','','','','',`"${grandActual}"`,`"${grandPaid}"`, '',''].join(','));
   const csv=BOM+[headers.map(h=>`"${h}"`).join(','), ...rows].join('\r\n');
-  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+  // Use application/vnd.ms-excel so Windows opens with Excel, not VS Code
+  const blob=new Blob([csv],{type:'application/vnd.ms-excel;charset=utf-8'});
   const url=URL.createObjectURL(blob);
   const a=document.createElement('a'); a.href=url; a.download='NNB_house_expenses_'+today()+'.csv'; a.click();
   URL.revokeObjectURL(url);
-  toast('📥 CSV exported!');
+  toast('📥 CSV exported — opens in Excel!');
 }
 
 function printPage() { window.print(); }
