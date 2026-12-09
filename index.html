@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>NNB House – Construction Tracker</title>
+  <link rel="stylesheet" href="assets/style.css"/>
+</head>
+<body>
+
+<!-- ============================================================  TOP BAR  -->
+<header class="topbar">
+  <div class="logo">
+    <span class="icon">🏗️</span>
+    <div>
+      <div class="brand">NNB House</div>
+      <div class="sub">G+3 Construction Tracker</div>
+    </div>
+  </div>
+  <nav>
+    <a href="#" data-page="dashboard"  class="active" onclick="navigate('dashboard');return false">📊 Dashboard</a>
+    <a href="#" data-page="categories" onclick="navigate('categories');return false">🗂️ Categories</a>
+    <a href="#" data-page="mason"      onclick="navigate('mason');return false">👷 Mason</a>
+    <a href="#" data-page="plumbing"   onclick="navigate('plumbing');return false">🔧 Plumbing</a>
+    <a href="#" data-page="floorplan"  onclick="navigate('floorplan');return false">🗺️ Floor Plan</a>
+    <a href="#" data-page="records"    onclick="navigate('records');return false">📋 Records</a>
+    <a href="#" data-page="analytics"  onclick="navigate('analytics');return false">📈 Analytics</a>
+    <a href="#" data-page="vendors"    onclick="navigate('vendors');return false">👷 Vendors</a>
+    <a href="#" data-page="settings"   onclick="navigate('settings');return false">⚙️ Project</a>
+  </nav>
+  <div class="topbar-right">
+    <button class="theme-toggle" id="theme-btn" onclick="toggleTheme()">🌙 Dark Mode</button>
+  </div>
+</header>
+
+<!-- ============================================================  LAYOUT  -->
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="menu-item active" data-page="dashboard"  onclick="navigate('dashboard')"><span class="mi">📊</span> Dashboard</div>
+    <div class="menu-item"        data-page="categories" onclick="navigate('categories')"><span class="mi">🗂️</span> Categories</div>
+    <div class="menu-item"        data-page="mason"      onclick="navigate('mason')"><span class="mi">👷</span> Mason Contract</div>
+    <div class="menu-item"        data-page="plumbing"   onclick="navigate('plumbing')"><span class="mi">🔧</span> Plumbing Contract</div>
+    <div class="menu-item"        data-page="floorplan"  onclick="navigate('floorplan')"><span class="mi">🗺️</span> Floor Plans</div>
+    <div class="menu-item"        data-page="records"    onclick="navigate('records')"><span class="mi">📋</span> All Records</div>
+    <div class="menu-item"        data-page="analytics"  onclick="navigate('analytics')"><span class="mi">📈</span> Analytics</div>
+    <div class="menu-item"        data-page="vendors"    onclick="navigate('vendors')"><span class="mi">👷</span> Vendors</div>
+    <div class="menu-item"        data-page="settings"   onclick="navigate('settings')"><span class="mi">⚙️</span> Project Info</div>
+    <div class="divider"></div>
+    <div class="menu-item" onclick="openAddModal()"><span class="mi">➕</span> Add Entry</div>
+    <div class="menu-item" onclick="exportCSV()"><span class="mi">📥</span> Export CSV</div>
+    <div class="menu-item" onclick="printPage()"><span class="mi">🖨️</span> Print</div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main-content">
+
+    <!-- ===================================================== DASHBOARD -->
+    <section id="page-dashboard" class="page active">
+      <div class="page-header">
+        <div>
+          <h2>📊 Dashboard</h2>
+          <div class="breadcrumb">NNB House – Ground + 3 Floors Construction</div>
+        </div>
+        <button class="btn btn-primary" onclick="openAddModal()">➕ Add Entry</button>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-tile">
+          <span class="ico">💰</span>
+          <div class="label">Total Spent</div>
+          <div class="value" id="stat-total">₹0</div>
+          <div class="sub">All expenses so far</div>
+        </div>
+        <div class="stat-tile accent">
+          <span class="ico">🏗️</span>
+          <div class="label">Material Cost</div>
+          <div class="value" id="stat-material">₹0</div>
+          <div class="sub">Materials only</div>
+        </div>
+        <div class="stat-tile info">
+          <span class="ico">📋</span>
+          <div class="label">Entries</div>
+          <div class="value" id="stat-entries">0</div>
+          <div class="sub">Records logged</div>
+        </div>
+        <div class="stat-tile danger">
+          <span class="ico">🏢</span>
+          <div class="label">Floors</div>
+          <div class="value" style="font-size:1.1rem;padding-top:4px">G+3</div>
+          <div class="sub">NNB House • 1,100 sqft</div>
+        </div>
+      </div>
+
+      <div class="chart-row">
+        <div class="card">
+          <div class="card-title">💸 Spend by Category <span style="font-size:.75rem;color:var(--muted);font-weight:400">(click slice to drill down)</span></div>
+          <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap">
+            <div id="pie-chart"></div>
+            <div id="pie-legend" style="display:flex;flex-direction:column;gap:7px"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">🏢 Spend by Floor</div>
+          <div id="floor-chart"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📦 Category Breakdown</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Category</th><th>Total Spent</th><th>% Share</th><th></th></tr></thead>
+            <tbody id="cat-breakdown"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🕒 Recent Entries
+          <button class="btn btn-ghost btn-sm" style="margin-left:auto" onclick="navigate('records')">View All →</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>Category</th><th>Material</th><th>Qty</th><th>Vendor</th><th>Total</th></tr></thead>
+            <tbody id="recent-entries"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== CATEGORIES PAGE -->
+    <section id="page-categories" class="page">
+      <div class="page-header">
+        <div>
+          <h2>🗂️ Categories</h2>
+          <div class="breadcrumb">Click any category to view details, consumed quantity &amp; add new entries</div>
+        </div>
+        <button class="btn btn-primary" onclick="openAddModal()">➕ Add Entry</button>
+      </div>
+
+      <!-- Category Buttons Grid -->
+      <div class="cat-grid" id="cat-btn-grid">
+        <!-- filled by JS -->
+      </div>
+
+      <div class="card" style="background:var(--card2);border:1.5px dashed var(--border)">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <span style="font-size:1.3rem">💡</span>
+          <div>
+            <strong>How to use:</strong>
+            Click any category button above to see total consumed, all entries and add more.
+            <span class="mason-live" style="margin-left:6px">LIVE</span> means Mason Charge keeps updating as you add daily/weekly wages.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== RECORDS -->
+    <section id="page-records" class="page">
+      <div class="page-header">
+        <div>
+          <h2>📋 All Records</h2>
+          <div class="breadcrumb" id="records-total"></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-ghost" onclick="exportCSV()">📥 Export CSV</button>
+          <button class="btn btn-primary" onclick="openAddModal()">➕ Add Entry</button>
+        </div>
+      </div>
+
+      <div class="filters-bar">
+        <input type="text" id="search-input" placeholder="🔍 Search material, vendor, notes…"
+               style="flex:1;min-width:180px" oninput="renderRecordsTable()"/>
+        <select id="cat-filter" onchange="renderRecordsTable()">
+          <option value="">All Categories</option>
+        </select>
+        <select id="floor-filter" onchange="renderRecordsTable()">
+          <option value="">All Floors</option>
+          <option>Foundation</option>
+          <option>Ground Floor</option>
+          <option>1st Floor</option>
+          <option>2nd Floor</option>
+          <option>3rd Floor</option>
+          <option>Roof / Terrace</option>
+          <option>Common / All Floors</option>
+        </select>
+        <select id="sort-by" onchange="renderRecordsTable()">
+          <option value="date-desc">Newest First</option>
+          <option value="date-asc">Oldest First</option>
+          <option value="price-desc">Highest Amount</option>
+          <option value="price-asc">Lowest Amount</option>
+        </select>
+      </div>
+
+      <div class="card" style="padding:0">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th><th>Category</th><th>Material / Notes</th>
+                <th>Qty</th><th>Rate</th><th>Vendor</th>
+                <th>Labour</th><th>Paid (₹)</th><th>Bill/Actual</th><th>Floor</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="records-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== ANALYTICS -->
+    <section id="page-analytics" class="page">
+      <div class="page-header">
+        <div><h2>📈 Analytics</h2>
+          <div class="breadcrumb">Expense trends and breakdowns</div>
+        </div>
+      </div>
+
+      <!-- Mason Running Total highlight -->
+      <div class="card" style="border-left:4px solid #6b21a8">
+        <div class="card-title">👷 Mason Charge – Running Total <span class="mason-live">LIVE</span></div>
+        <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap">
+          <div>
+            <div style="font-size:2rem;font-weight:800;color:#6b21a8" id="mason-running-total">₹0</div>
+            <div style="font-size:.8rem;color:var(--muted)" id="mason-entries-count">0 payment entries</div>
+          </div>
+          <div style="flex:1;min-width:200px">
+            <div style="font-size:.78rem;color:var(--muted);display:flex;justify-content:space-between;margin-bottom:4px">
+              <span>Paid: <strong id="mason-running-total2" style="color:#6b21a8">₹0</strong></span>
+              <span>Balance: <strong id="mason-analytics-balance" style="color:var(--danger)">-</strong></span>
+              <span>Contract: <strong id="mason-analytics-contract">-</strong></span>
+            </div>
+            <div class="mason-progress-wrap">
+              <div class="mason-progress-fill" id="mason-analytics-bar" style="width:0%"></div>
+            </div>
+            <div style="font-size:.75rem;color:var(--muted);text-align:right" id="mason-analytics-pct">0%</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-ghost" onclick="openAddModal('Mason Charge')">➕ Add Payment</button>
+            <button class="btn btn-primary" onclick="navigate('mason')">View Contract →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Plumbing Running highlight -->
+      <div class="card" style="border-left:4px solid #1a7a5e">
+        <div class="card-title">🔧 Plumbing Contract <span class="mason-live" style="background:#e8f8f5;color:#1a7a5e">LIVE</span></div>
+        <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap">
+          <div>
+            <div style="font-size:2rem;font-weight:800;color:#1a7a5e" id="plumb-analytics-paid">₹0</div>
+            <div style="font-size:.8rem;color:var(--muted)">Paid of <span id="plumb-analytics-contract" style="font-weight:700">₹40,000</span> total contract</div>
+          </div>
+          <div style="flex:1;min-width:200px">
+            <div class="mason-progress-wrap">
+              <div class="mason-progress-fill" id="plumb-analytics-bar"
+                   style="width:0%;background:linear-gradient(90deg,#1a7a5e,#2d9459)"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:.76rem;margin-top:4px;color:var(--muted)">
+              <span id="plumb-analytics-pct" style="font-weight:700;color:#1a7a5e">0%</span>
+              <span>Balance: <strong id="plumb-analytics-balance" style="color:var(--danger)">-</strong></span>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-ghost" onclick="openAddModal('Plumbing')" style="border-color:#1a7a5e;color:#1a7a5e">➕ Add Payment</button>
+            <button class="btn btn-primary" onclick="navigate('plumbing')" style="background:#1a7a5e">View Contract →</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📅 Monthly Expenditure</div>
+        <div id="monthly-chart"></div>
+      </div>
+
+      <div class="chart-row">
+        <div class="card">
+          <div class="card-title">📦 Spend by Category</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Category</th><th>Entries</th><th>Paid</th><th>Bill/Actual</th><th>Share</th><th></th></tr></thead>
+              <tbody id="analytics-cat"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">🏆 Top 5 Highest Expenses</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>#</th><th>Material</th><th>Category</th><th>Amount</th></tr></thead>
+              <tbody id="analytics-top"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== VENDORS -->
+    <section id="page-vendors" class="page">
+      <div class="page-header">
+        <div><h2>👷 Vendors / Suppliers</h2>
+          <div class="breadcrumb">Track whom you paid</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">💼 Vendor Summary</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Vendor / Supplier</th><th>Transactions</th><th>Categories</th><th>Last Purchase</th><th>Total Paid</th><th>Bill Total</th></tr>
+            </thead>
+            <tbody id="vendors-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card" style="border-left:3px solid var(--accent)">
+        <div class="card-title">💡 Tip</div>
+        <p style="font-size:.86rem;color:var(--muted)">
+          Add vendor/supplier names when logging entries to track spend per party.
+          Entries without a vendor appear as <strong>(Unknown / Cash)</strong>.
+        </p>
+      </div>
+    </section>
+
+    <!-- ===================================================== PROJECT INFO -->
+    <section id="page-settings" class="page">
+      <div class="page-header">
+        <div><h2>⚙️ Project Information</h2>
+          <div class="breadcrumb">Basic details and danger zone</div>
+        </div>
+      </div>
+      <div class="card" style="max-width:580px">
+        <div class="card-title">🏠 Project Details</div>
+        <div class="form-grid">
+          <div class="form-group"><label>Owner Name</label><input id="pi-owner" type="text" placeholder="Owner's name"/></div>
+          <div class="form-group"><label>Location</label><input id="pi-location" type="text" placeholder="e.g. Mallapa Layout, Bangalore"/></div>
+          <div class="form-group"><label>Floor Plan</label><input id="pi-floors" type="text" placeholder="e.g. Ground + 3 Floors"/></div>
+          <div class="form-group"><label>Start Date</label><input id="pi-start" type="date"/></div>
+        </div>
+        <div class="form-actions"><button class="btn btn-primary" onclick="saveProjectInfo()">💾 Save Info</button></div>
+      </div>
+      <div class="card" style="max-width:580px;border-left:4px solid var(--danger)">
+        <div class="card-title" style="color:var(--danger)">⚠️ Danger Zone</div>
+        <p style="font-size:.86rem;color:var(--muted);margin-bottom:14px">
+          Resets ALL records to the original pre-loaded data. This cannot be undone.
+        </p>
+        <button class="btn btn-danger" onclick="if(confirm('Reset ALL data? Cannot be undone!')){resetDB();location.reload();}">
+          🔄 Reset to Initial Data
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================================================== MASON CONTRACT -->
+    <section id="page-mason" class="page">
+      <div class="page-header">
+        <div>
+          <h2>👷 Mason Labour Contract <span class="mason-live">LIVE</span></h2>
+          <div class="breadcrumb">Labour contract tracking — ₹3,400/sqft × 1,100 sqft</div>
+        </div>
+        <button class="btn btn-primary" onclick="openAddModal('Mason Charge')">➕ Record Payment</button>
+      </div>
+
+      <div class="mason-stat-grid">
+        <div class="mason-stat">
+          <div class="ml">Rate Per Sqft</div>
+          <div class="mv" id="mason-rate-sqft">₹3,400</div>
+          <div class="ms">Agreed contract rate</div>
+        </div>
+        <div class="mason-stat">
+          <div class="ml">Total Area</div>
+          <div class="mv" id="mason-total-sqft">1,200 sqft</div>
+          <div class="ms">House built-up area</div>
+        </div>
+        <div class="mason-stat">
+          <div class="ml">Total Contract Value</div>
+          <div class="mv" id="mason-total-contract">₹0</div>
+          <div class="ms">Rate × Sqft</div>
+        </div>
+        <div class="mason-stat" style="border-left:3px solid var(--primary)">
+          <div class="ml">Total Paid So Far</div>
+          <div class="mv" id="mason-paid-amt">₹0</div>
+          <div class="ms">Sum of all payments</div>
+        </div>
+        <div class="mason-stat" style="border-left:3px solid var(--danger)">
+          <div class="ml">Balance Remaining</div>
+          <div class="mv" style="color:var(--danger)" id="mason-balance-amt">₹0</div>
+          <div class="ms">Yet to be paid</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">💳 Payment Progress</div>
+        <div style="display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted);margin-bottom:6px">
+          <span>₹0 paid</span>
+          <span id="mason-pct-label" style="font-weight:700;color:#6b21a8">0% paid</span>
+          <span>Total Contract</span>
+        </div>
+        <div class="mason-progress-wrap" style="height:26px">
+          <div class="mason-progress-fill" id="mason-progress-bar" style="width:0%"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:.78rem;margin-top:6px">
+          <span style="color:var(--primary);font-weight:700" id="mason-paid-label2"></span>
+          <span style="color:var(--danger);font-weight:700" id="mason-bal-label2"></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📋 Payment History</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th><th>Date</th><th>Description</th><th>Notes</th>
+                <th>Amount Paid</th><th>Running Total</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="mason-payments-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" style="max-width:520px;border-left:3px solid #6b21a8">
+        <div class="card-title">⚙️ Update Contract Settings</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Rate per Sqft (₹)</label>
+            <input id="mason-set-rate" type="number" value="3400" min="0"/>
+          </div>
+          <div class="form-group">
+            <label>Total Built-up Area (sqft)</label>
+            <input id="mason-set-sqft" type="number" value="1100" min="0"/>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" onclick="saveMasonSettings()">💾 Save Settings</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== PLUMBING CONTRACT -->
+    <section id="page-plumbing" class="page">
+      <div class="page-header">
+        <div>
+          <h2>🔧 Plumbing Labour Contract <span class="mason-live" style="background:#e8f8f5;color:#1a7a5e">LIVE</span></h2>
+          <div class="breadcrumb">Labour contract tracking — ₹10,000/bathroom × 4 bathrooms</div>
+        </div>
+        <button class="btn btn-primary" onclick="openAddModal('Plumbing')">➕ Record Payment</button>
+      </div>
+
+      <!-- Summary tiles -->
+      <div class="mason-stat-grid">
+        <div class="mason-stat" style="border-left:3px solid #1a7a5e">
+          <div class="ml">Rate Per Bathroom</div>
+          <div class="mv" id="plumb-rate-per-bath" style="color:#1a7a5e">₹10,000</div>
+          <div class="ms">Agreed contract rate</div>
+        </div>
+        <div class="mason-stat" style="border-left:3px solid #1a7a5e">
+          <div class="ml">Total Bathrooms</div>
+          <div class="mv" id="plumb-total-baths" style="color:#1a7a5e">4</div>
+          <div class="ms">As per floor plan</div>
+        </div>
+        <div class="mason-stat" style="border-left:3px solid #1a7a5e">
+          <div class="ml">Total Contract Value</div>
+          <div class="mv" id="plumb-total-contract" style="color:#1a7a5e">₹40,000</div>
+          <div class="ms">Rate × Bathrooms</div>
+        </div>
+        <div class="mason-stat" style="border-left:3px solid var(--primary)">
+          <div class="ml">Total Paid So Far</div>
+          <div class="mv" id="plumb-paid-amt">₹0</div>
+          <div class="ms">Labour payments only</div>
+        </div>
+        <div class="mason-stat" style="border-left:3px solid var(--danger)">
+          <div class="ml">Balance Remaining</div>
+          <div class="mv" style="color:var(--danger)" id="plumb-balance-amt">₹0</div>
+          <div class="ms">Yet to be paid</div>
+        </div>
+      </div>
+
+      <!-- Bathroom breakdown -->
+      <div class="card">
+        <div class="card-title">🚿 Per-Bathroom Breakdown</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Bathroom</th><th>Location</th><th>Contract Value</th><th>Status</th></tr>
+            </thead>
+            <tbody id="plumb-bathroom-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Progress bar -->
+      <div class="card">
+        <div class="card-title">💳 Payment Progress</div>
+        <div style="display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted);margin-bottom:6px">
+          <span>₹0 paid</span>
+          <span id="plumb-pct-label" style="font-weight:700;color:#1a7a5e">0% paid</span>
+          <span>Total Contract</span>
+        </div>
+        <div class="mason-progress-wrap" style="height:26px">
+          <div class="mason-progress-fill" id="plumb-progress-bar"
+               style="width:0%;background:linear-gradient(90deg,#1a7a5e,#2d9459)"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:.78rem;margin-top:6px">
+          <span style="color:var(--primary);font-weight:700" id="plumb-paid-label2"></span>
+          <span style="color:var(--danger);font-weight:700"  id="plumb-bal-label2"></span>
+        </div>
+      </div>
+
+      <!-- Payment history -->
+      <div class="card">
+        <div class="card-title">📋 Payment History (Labour / Contract Payments)</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th><th>Date</th><th>Description</th><th>Notes</th>
+                <th>Amount Paid</th><th>Running Total</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="plumb-payments-tbody"></tbody>
+          </table>
+        </div>
+        <div style="margin-top:12px;font-size:.8rem;color:var(--muted)">
+          💡 Only entries under <strong>Plumbing</strong> with labour charges or the word "Labour/Payment/Contract" in the name are counted here.
+          Material purchases (pipes, fittings etc.) are tracked separately in <strong>All Records</strong>.
+        </div>
+      </div>
+
+      <!-- Settings -->
+      <div class="card" style="max-width:520px;border-left:3px solid #1a7a5e">
+        <div class="card-title">⚙️ Update Contract Settings</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Rate per Bathroom (₹)</label>
+            <input id="plumb-set-rate" type="number" value="10000" min="0"/>
+          </div>
+          <div class="form-group">
+            <label>Total Bathrooms</label>
+            <input id="plumb-set-baths" type="number" value="4" min="1"/>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" onclick="savePlumbingSettings()"
+                  style="background:#1a7a5e">💾 Save Settings</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== FLOOR PLAN -->
+    <section id="page-floorplan" class="page">
+      <div class="page-header">
+        <div>
+          <h2>🗺️ Floor Plans</h2>
+          <div class="breadcrumb">30'×40' Building — 2BHK + 1BHK Layout • Click image to view full size</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">➕ Add / Upload New Floor Plan</div>
+        <div class="fp-add-form">
+          <div class="form-group">
+            <label>Label *</label>
+            <input id="fp-new-label" type="text" placeholder="e.g. Ground Floor Plan"/>
+          </div>
+          <div class="form-group">
+            <label>Description</label>
+            <input id="fp-new-desc" type="text" placeholder="Short description (optional)"/>
+          </div>
+          <div class="form-group" style="grid-column:1/-1">
+            <label>Upload Image from your Computer (JPG / PNG)</label>
+            <input type="file" accept="image/*" onchange="handleFpUpload(this)"
+                   style="padding:6px;font-size:.85rem;border:1.5px solid var(--border);border-radius:8px;background:var(--input-bg);color:var(--text)"/>
+          </div>
+          <div class="form-group" style="grid-column:1/-1">
+            <label>Or paste Image URL / Local Path</label>
+            <input id="fp-new-url" type="text" placeholder="https://... or C:\path\to\image.jpg"/>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" onclick="addFloorPlanFromInput()">➕ Add via URL/Path</button>
+        </div>
+        <div style="font-size:.78rem;color:var(--muted);margin-top:8px">
+          💡 <strong>Best way:</strong> Click "Upload Image" and pick your floor plan photo/scan from your phone or computer. It gets embedded in the app permanently.
+        </div>
+      </div>
+
+      <div id="floor-plan-grid"></div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ============================================================  ADD / EDIT MODAL  -->
+<div class="modal-overlay" id="entry-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modal-title">➕ Add New Entry</h3>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <form id="entry-form" onsubmit="saveEntry();return false">
+      <div class="form-grid">
+
+        <div class="form-group">
+          <label>Date *</label>
+          <input id="entry-date" type="date" required/>
+        </div>
+
+        <div class="form-group">
+          <label>Category *</label>
+          <select id="entry-category" required>
+            <!-- filled by JS -->
+          </select>
+        </div>
+
+        <div class="form-group" style="grid-column:1/-1">
+          <label>Material / Item Name *</label>
+          <input id="entry-material" type="text" list="sub-items-list"
+                 placeholder="Type or pick from suggestions…" required/>
+          <datalist id="sub-items-list"></datalist>
+          <div class="sub-hint">Suggestions change based on selected category</div>
+        </div>
+
+        <div class="form-group">
+          <label>Vendor / Supplier</label>
+          <input id="entry-vendor" type="text" placeholder="Supplier name"/>
+        </div>
+
+        <div class="form-group">
+          <label>Floor</label>
+          <select id="entry-floor">
+            <option>Foundation</option>
+            <option>Ground Floor</option>
+            <option>1st Floor</option>
+            <option>2nd Floor</option>
+            <option>3rd Floor</option>
+            <option>Roof / Terrace</option>
+            <option>Common / All Floors</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Quantity</label>
+          <input id="entry-quantity" type="number" min="0" step="any" placeholder="0"/>
+        </div>
+
+        <div class="form-group">
+          <label>Unit</label>
+          <select id="entry-unit">
+            <option>kg</option><option>ton</option><option>bags</option>
+            <option>pcs</option><option>sqft</option><option>cft</option>
+            <option>rft</option><option>litre</option><option>job</option>
+            <option>nos</option><option>day</option><option>week</option>
+            <option>month</option><option>set</option><option>mtr</option>
+            <option>load</option><option>boxes</option><option>bucket</option><option>other</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Rate (₹ per unit)</label>
+          <input id="entry-rate" type="number" min="0" step="any" placeholder="0"/>
+        </div>
+
+        <div class="form-group">
+          <label>Labour Charge (₹)</label>
+          <input id="entry-labour" type="number" min="0" step="any" placeholder="0"/>
+        </div>
+
+        <div class="form-group">
+          <label>Bill / Actual Price (₹) <span style="font-size:.7rem;color:var(--muted)">Market/invoice amount</span></label>
+          <input id="entry-actual" type="number" min="0" step="any" placeholder="0" required/>
+        </div>
+        <div class="form-group">
+          <label>Amount Paid (₹) <span style="font-size:.7rem;color:#1a7a5e;font-weight:700">← What you actually gave</span></label>
+          <input id="entry-paid" type="number" min="0" step="any" placeholder="0" required
+                 style="border-color:#1a7a5e"/>
+        </div>
+        <div style="grid-column:1/-1;font-size:.78rem;padding:8px 10px;background:var(--card2);border-radius:8px;border:1px solid var(--border);color:var(--muted)">
+          💡 <strong>Bill/Actual</strong> = the invoice amount. <strong>Amount Paid</strong> = what you handed over (can be less if partial payment). The <em>Amount Paid</em> is what counts in all totals.
+        </div>
+
+        <div class="form-group" style="grid-column:1/-1">
+          <label>Notes / Remarks</label>
+          <textarea id="entry-notes" placeholder="Brand, bill no., size, remarks…"></textarea>
+        </div>
+
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary">💾 Save Entry</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============================================================  CATEGORY DETAIL MODAL  -->
+<div class="modal-overlay" id="cat-detail-modal">
+  <div class="modal" style="width:min(720px,97vw)">
+    <div class="modal-header">
+      <h3 id="cat-detail-title">Category Detail</h3>
+      <button class="modal-close" onclick="closeCatDetail()">✕</button>
+    </div>
+
+    <!-- Summary row -->
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px">
+      <div class="summary-pill">💰 Total: <strong id="cat-detail-total">₹0</strong></div>
+      <div class="summary-pill">👷 Labour: <strong id="cat-detail-labour">₹0</strong></div>
+      <div class="summary-pill">📋 <strong id="cat-detail-count">0 entries</strong></div>
+    </div>
+    <div style="font-size:.8rem;color:var(--muted);margin-bottom:6px" id="cat-detail-pct"></div>
+    <div style="font-size:.82rem;color:var(--danger);font-weight:600;margin-bottom:6px" id="cat-detail-actual" style="display:none"></div>
+    <div class="consumed-bar" style="margin-bottom:16px">
+      <div class="fill" id="cat-pct-bar" style="width:0%"></div>
+    </div>
+
+    <!-- Consumed / Quantity summary -->
+    <div style="font-weight:700;margin-bottom:8px">📦 What's been consumed</div>
+    <div class="table-wrap" style="margin-bottom:20px">
+      <table>
+        <thead><tr><th>Item</th><th>Total Qty</th><th>Paid</th><th>Bill/Actual &amp; Due</th><th>Add More</th></tr></thead>
+        <tbody id="cat-consumed-tbody"></tbody>
+      </table>
+    </div>
+
+    <!-- All entries for this category -->
+    <div style="font-weight:700;margin-bottom:8px">📋 All Entries</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Date</th><th>Material</th><th>Qty</th><th>Rate</th><th>Labour</th><th>Paid</th><th>Actual Bill</th><th>Floor</th><th>Actions</th></tr></thead>
+        <tbody id="cat-entries-tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="form-actions" style="margin-top:16px">
+      <button class="btn btn-ghost" onclick="closeCatDetail()">Close</button>
+      <button class="btn btn-primary" id="cat-detail-add-btn">➕ Add Entry in This Category</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================  FLOOR PLAN VIEWER MODAL  -->
+<div class="modal-overlay" id="fp-viewer-modal">
+  <div class="modal" style="width:min(900px,97vw)">
+    <div class="modal-header">
+      <h3 id="fp-viewer-title" style="display:flex;align-items:center;gap:8px">🗺️ Floor Plan</h3>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-ghost btn-sm" onclick="document.getElementById('fp-viewer-img').classList.toggle('zoomed')">🔍 Zoom</button>
+        <button class="modal-close" onclick="closeFpViewer()">✕</button>
+      </div>
+    </div>
+    <div style="font-size:.8rem;color:var(--muted);margin-bottom:12px" id="fp-viewer-desc"></div>
+    <div style="overflow:auto;max-height:75vh;text-align:center;background:var(--card2);border-radius:8px;padding:8px">
+      <img id="fp-viewer-img" src="" alt="Floor Plan"
+           onclick="this.classList.toggle('zoomed')"
+           title="Click to zoom in/out"/>
+    </div>
+    <div style="text-align:center;font-size:.75rem;color:var(--muted);margin-top:8px">
+      Click image to zoom • Scroll to pan when zoomed
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- Scripts -->
+<script src="data/db.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

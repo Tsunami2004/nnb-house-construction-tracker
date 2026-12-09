@@ -1,0 +1,173 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 870" width="700" height="870"
+     font-family="Arial, sans-serif">
+
+  <!-- Background -->
+  <rect width="700" height="870" fill="#f8f8f6"/>
+
+  <!-- Title -->
+  <rect x="10" y="8" width="680" height="52" rx="4" fill="#1a1a2e"/>
+  <text x="350" y="28" text-anchor="middle" fill="white" font-size="15" font-weight="bold">2ND FLOOR PLAN – 30'×40' – 2BHK + 1BHK Layout</text>
+  <text x="350" y="50" text-anchor="middle" fill="#aaa" font-size="10">ALL DIMENSIONS IN FEET-INCHES • SCALE: 1/4"=1'-0" • NORTH →</text>
+
+  <!-- Outer wall (thick) -->
+  <!-- 30' wide × 40' tall, mapped to ~600px × 700px, offset (60,75) -->
+  <rect x="60" y="75" width="600" height="720" fill="none" stroke="#222" stroke-width="10"/>
+
+  <!-- ======== OVERALL DIMENSION LABELS ======== -->
+  <!-- Top: 30'-0" -->
+  <line x1="60" y1="62" x2="660" y2="62" stroke="#333" stroke-width="1.5" marker-start="url(#arr)" marker-end="url(#arr2)"/>
+  <text x="350" y="58" text-anchor="middle" fill="#333" font-size="13" font-weight="bold">30'-0"</text>
+  <!-- Left: 40'-0" -->
+  <line x1="46" y1="75" x2="46" y2="795" stroke="#333" stroke-width="1.5"/>
+  <text x="20" y="440" text-anchor="middle" fill="#333" font-size="13" font-weight="bold" transform="rotate(-90,20,440)">40'-0"</text>
+
+  <!-- ======== INTERNAL WALLS ======== -->
+  <!-- Vertical centre-ish wall dividing 2BHK left and 1BHK right  ~x=430 (71.6% of 600) -->
+  <line x1="430" y1="75" x2="430" y2="615" stroke="#222" stroke-width="6"/>
+  <!-- Horizontal top divider (bedrooms / common areas) y=315 -->
+  <line x1="60" y1="315" x2="430" y2="315" stroke="#222" stroke-width="5"/>
+  <!-- Horizontal mid on right side y=460 -->
+  <line x1="430" y1="460" x2="660" y2="460" stroke="#222" stroke-width="5"/>
+  <!-- Right internal vertical (1BHK bedroom / kitchen+landing) x=560 -->
+  <line x1="560" y1="315" x2="560" y2="795" stroke="#222" stroke-width="5"/>
+  <!-- Top right wall closes toilet area: x=270 from x=60 to y=315 -->
+  <line x1="270" y1="75" x2="270" y2="315" stroke="#222" stroke-width="5"/>
+  <!-- Dining hall partial wall left side x=200 from y=315 to ~y=615 -->
+  <line x1="200" y1="315" x2="200" y2="615" stroke="#222" stroke-width="5"/>
+  <!-- Bottom horizontal across full width at y=615 (hall/entry level) except staircase -->
+  <line x1="60" y1="615" x2="560" y2="615" stroke="#222" stroke-width="5"/>
+  <!-- Staircase box right: x=560-660, y=615-795 -->
+  <line x1="560" y1="615" x2="660" y2="615" stroke="#222" stroke-width="4"/>
+  <!-- Stair inner horizontal y=690 -->
+  <line x1="560" y1="690" x2="660" y2="690" stroke="#222" stroke-width="3" stroke-dasharray="4,3"/>
+
+  <!-- Kitchen left side y=315 to y=495, x=60 to x=200 -->
+  <line x1="60" y1="495" x2="200" y2="495" stroke="#222" stroke-width="4"/>
+
+  <!-- Right side bedroom bottom line y=460 -->
+  <!-- already drawn -->
+
+  <!-- ======== ROOM LABELS ======== -->
+
+  <!-- BEDROOM 1 (top-left): x=60-270, y=75-315 -->
+  <rect x="62" y="77" width="206" height="236" fill="#e8f4e8" fill-opacity="0.5"/>
+  <text x="165" y="175" text-anchor="middle" fill="#1a4a1a" font-size="11" font-weight="bold">BEDROOM</text>
+  <text x="165" y="192" text-anchor="middle" fill="#1a4a1a" font-size="10">10'-0" × 11'-0"</text>
+
+  <!-- COMMON TOILET (top-centre): x=270-430, y=75-315 (upper part) -->
+  <rect x="272" y="77" width="156" height="130" fill="#e8eef8" fill-opacity="0.5"/>
+  <line x1="272" y1="207" x2="428" y2="207" stroke="#222" stroke-width="3"/>
+  <text x="350" y="130" text-anchor="middle" fill="#1a1a4a" font-size="10" font-weight="bold">COMMON</text>
+  <text x="350" y="145" text-anchor="middle" fill="#1a1a4a" font-size="10" font-weight="bold">TOILET</text>
+  <text x="350" y="161" text-anchor="middle" fill="#1a1a4a" font-size="9">4'-0" × 8'-0"</text>
+  <!-- Toilet door arc -->
+  <path d="M 320 207 Q 340 180 360 207" fill="none" stroke="#555" stroke-width="1.5"/>
+
+  <!-- BEDROOM 2 (top-right of 2BHK): x=272-430, y=207-315 + extend... -->
+  <!-- Actually from image, top-right bedroom is x=430-660, y=75-315 (1BHK bedroom) -->
+  <!-- BEDROOM top-right: x=430-660, y=75-315 -->
+  <rect x="432" y="77" width="226" height="236" fill="#f4e8e8" fill-opacity="0.5"/>
+  <text x="546" y="175" text-anchor="middle" fill="#4a1a1a" font-size="11" font-weight="bold">BEDROOM</text>
+  <text x="546" y="192" text-anchor="middle" fill="#4a1a1a" font-size="10">10'-0" × 11'-6"</text>
+  <!-- Door -->
+  <path d="M 432 290 Q 462 260 432 260" fill="none" stroke="#555" stroke-width="1.5"/>
+
+  <!-- Middle-left BEDROOM 3: x=270-430, y=315-460 -->
+  <rect x="272" y="317" width="156" height="141" fill="#f8f0e8" fill-opacity="0.5"/>
+  <text x="350" y="380" text-anchor="middle" fill="#4a2a1a" font-size="11" font-weight="bold">BEDROOM</text>
+  <text x="350" y="396" text-anchor="middle" fill="#4a2a1a" font-size="10">10'-0" × 11'-0"</text>
+  <!-- Door arc -->
+  <path d="M 428 390 Q 400 365 428 345" fill="none" stroke="#555" stroke-width="1.5"/>
+
+  <!-- KITCHEN left (small): x=60-200, y=315-495 -->
+  <rect x="62" y="317" width="136" height="176" fill="#fff8e1" fill-opacity="0.6"/>
+  <text x="131" y="400" text-anchor="middle" fill="#4a3a00" font-size="10" font-weight="bold">KITCHEN</text>
+  <text x="131" y="415" text-anchor="middle" fill="#4a3a00" font-size="9">5'-6" × 10'-0"</text>
+
+  <!-- DINING HALL: x=200-270, y=315-615 + x=270-430 y=460-615 -->
+  <rect x="202" y="317" width="226" height="296" fill="#f0f8f0" fill-opacity="0.5"/>
+  <text x="315" y="460" text-anchor="middle" fill="#1a4a1a" font-size="11" font-weight="bold">DINING HALL</text>
+  <text x="315" y="476" text-anchor="middle" fill="#1a4a1a" font-size="9">7'-0" × 10'-0"</text>
+  <text x="315" y="492" text-anchor="middle" fill="#888" font-size="8">SOLID WALL — NO DOOR</text>
+
+  <!-- RIGHT side BEDROOM (1BHK bottom): x=430-560, y=315-460 -->
+  <rect x="432" y="317" width="126" height="141" fill="#f4e8f8" fill-opacity="0.5"/>
+  <text x="495" y="378" text-anchor="middle" fill="#2a1a4a" font-size="10" font-weight="bold">BEDROOM</text>
+  <text x="495" y="393" text-anchor="middle" fill="#2a1a4a" font-size="9">10'-0" × 11'-0"</text>
+  <!-- Door -->
+  <path d="M 558 420 Q 528 400 558 380" fill="none" stroke="#555" stroke-width="1.5"/>
+
+  <!-- RIGHT KITCHEN (1BHK): x=560-660, y=315-460 -->
+  <rect x="562" y="317" width="96" height="141" fill="#fff8e1" fill-opacity="0.6"/>
+  <text x="610" y="378" text-anchor="middle" fill="#4a3a00" font-size="10" font-weight="bold">KITCHEN</text>
+  <text x="610" y="393" text-anchor="middle" fill="#4a3a00" font-size="9">6'-0" × 5'-0"</text>
+  <!-- sink symbol -->
+  <rect x="577" y="440" width="20" height="14" rx="2" fill="none" stroke="#888" stroke-width="1.5"/>
+
+  <!-- 2BHK HALL (bottom-left): x=60-200, y=495-795 (extends to bottom left) -->
+  <!-- Actually two halls: left x=60-280 y=615-795 and right 1BHK x=280-430 y=615-795 -->
+  <rect x="62" y="617" width="218" height="176" fill="#e8f0f8" fill-opacity="0.5"/>
+  <text x="171" y="700" text-anchor="middle" fill="#1a1a4a" font-size="11" font-weight="bold">HALL</text>
+  <text x="171" y="716" text-anchor="middle" fill="#1a1a4a" font-size="9">9'-0" × 12'-0"</text>
+
+  <!-- 1BHK HALL (bottom-centre): x=280-430, y=615-795 (1BHK entry) -->
+  <rect x="280" y="617" width="148" height="176" fill="#e8f4f0" fill-opacity="0.5"/>
+  <text x="354" y="700" text-anchor="middle" fill="#1a4a3a" font-size="11" font-weight="bold">HALL</text>
+  <text x="354" y="716" text-anchor="middle" fill="#1a4a3a" font-size="9">10'-0" × 11'-0"</text>
+  <!-- 1BHK door -->
+  <line x1="338" y1="793" x2="414" y2="793" stroke="#222" stroke-width="4"/>
+  <path d="M 338 793 Q 338 760 376 760" fill="none" stroke="#555" stroke-width="2"/>
+  <text x="376" y="820" text-anchor="middle" fill="#888" font-size="9">1BHK ENTRY</text>
+
+  <!-- 2BHK entry door -->
+  <line x1="100" y1="793" x2="200" y2="793" stroke="#222" stroke-width="4"/>
+  <path d="M 100 793 Q 100 760 150 760" fill="none" stroke="#555" stroke-width="2"/>
+  <text x="150" y="820" text-anchor="middle" fill="#888" font-size="9">2BHK ENTRY</text>
+
+  <!-- STAIRCASE area (bottom-right): x=430-560, y=460-795 and x=560-660, y=615-795 -->
+  <rect x="432" y="462" width="126" height="331" fill="#f0f0f0" fill-opacity="0.7"/>
+  <rect x="562" y="617" width="96" height="176" fill="#e8e8e8" fill-opacity="0.7"/>
+  <!-- Stair lines -->
+  <line x1="432" y1="510" x2="558" y2="510" stroke="#aaa" stroke-width="1.5"/>
+  <line x1="432" y1="555" x2="558" y2="555" stroke="#aaa" stroke-width="1.5"/>
+  <line x1="432" y1="600" x2="558" y2="600" stroke="#aaa" stroke-width="1.5"/>
+  <line x1="432" y1="645" x2="660" y2="645" stroke="#aaa" stroke-width="1.5"/>
+  <line x1="432" y1="690" x2="660" y2="690" stroke="#aaa" stroke-width="1.5"/>
+  <line x1="432" y1="735" x2="660" y2="735" stroke="#aaa" stroke-width="1.5"/>
+  <text x="546" y="590" text-anchor="middle" fill="#555" font-size="10" font-weight="bold">STAIRCASE</text>
+  <text x="546" y="604" text-anchor="middle" fill="#555" font-size="9">&amp; LANDING – UP</text>
+  <text x="610" y="705" text-anchor="middle" fill="#555" font-size="10">LANDING</text>
+
+  <!-- ===== DIMENSION TICKS TOP ===== -->
+  <!-- 10', 4', 4', 11'6" -->
+  <line x1="60" y1="68" x2="60" y2="75" stroke="#555" stroke-width="1.5"/>
+  <line x1="260" y1="68" x2="260" y2="75" stroke="#555" stroke-width="1.5"/>
+  <line x1="340" y1="68" x2="340" y2="75" stroke="#555" stroke-width="1.5"/>
+  <line x1="420" y1="68" x2="420" y2="75" stroke="#555" stroke-width="1.5"/>
+  <line x1="660" y1="68" x2="660" y2="75" stroke="#555" stroke-width="1.5"/>
+  <text x="160" y="68" text-anchor="middle" fill="#555" font-size="10">10'-0"</text>
+  <text x="300" y="68" text-anchor="middle" fill="#555" font-size="10">4'-0"</text>
+  <text x="380" y="68" text-anchor="middle" fill="#555" font-size="10">4'-0"</text>
+  <text x="540" y="68" text-anchor="middle" fill="#555" font-size="10">11'-6"</text>
+
+  <!-- Left dimension ticks -->
+  <line x1="53" y1="75"  x2="60" y2="75"  stroke="#555" stroke-width="1.5"/>
+  <line x1="53" y1="315" x2="60" y2="315" stroke="#555" stroke-width="1.5"/>
+  <line x1="53" y1="460" x2="60" y2="460" stroke="#555" stroke-width="1.5"/>
+  <line x1="53" y1="615" x2="60" y2="615" stroke="#555" stroke-width="1.5"/>
+  <line x1="53" y1="795" x2="60" y2="795" stroke="#555" stroke-width="1.5"/>
+  <text x="40" y="200"  text-anchor="middle" fill="#555" font-size="10" transform="rotate(-90,40,200)">6'-0"+6'-0"</text>
+  <text x="40" y="390"  text-anchor="middle" fill="#555" font-size="10" transform="rotate(-90,40,390)">12'-0"</text>
+  <text x="40" y="540"  text-anchor="middle" fill="#555" font-size="10" transform="rotate(-90,40,540)">10'-0"</text>
+  <text x="40" y="705"  text-anchor="middle" fill="#555" font-size="10" transform="rotate(-90,40,705)">10'-0"</text>
+
+  <!-- Bottom dimension 30' -->
+  <line x1="60" y1="803" x2="660" y2="803" stroke="#333" stroke-width="1.5"/>
+  <text x="350" y="818" text-anchor="middle" fill="#333" font-size="13" font-weight="bold">30'-0"</text>
+
+  <!-- LEGEND -->
+  <rect x="62" y="834" width="580" height="28" rx="4" fill="#1a1a2e" fill-opacity="0.08"/>
+  <text x="350" y="853" text-anchor="middle" fill="#333" font-size="9">LEGEND: — WALL | D=DOOR WITH SWING | W=WINDOW  •  ALL ROOMS LABELLED WITH INTERNAL DIMENSIONS</text>
+  <text x="350" y="866" text-anchor="middle" fill="#888" font-size="8">NOTE: PLAN IS NOT TO SCALE • OVERALL BUILDING SIZE 30'-0" × 40'-0"</text>
+
+</svg>
