@@ -123,13 +123,23 @@
     };
   }
 
+  function normalizeSupabaseUrl(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    try {
+      return new URL(s).origin;
+    } catch (_) {
+      return s.replace(/\/rest\/v1\/?$/i, '').replace(/\/+$/, '');
+    }
+  }
+
   async function resolveConfig() {
     // 1. User-saved config in localStorage (allows instant setup without editing files)
     try {
       const saved = JSON.parse(localStorage.getItem(CONFIG_OVERRIDE_KEY) || 'null');
       if (saved && saved.url && saved.anonKey) {
         return {
-          url: saved.url.trim().replace(/\/$/, ''),
+          url: normalizeSupabaseUrl(saved.url),
           anonKey: saved.anonKey.trim(),
           projectKey: (saved.projectKey || 'nnb-house').trim(),
           source: 'browser'
@@ -140,7 +150,7 @@
     // 2. Static config file (data/supabase-config.js)
     if (global.SUPABASE_CONFIG && global.SUPABASE_CONFIG.url && global.SUPABASE_CONFIG.anonKey) {
       return {
-        url: global.SUPABASE_CONFIG.url.trim().replace(/\/$/, ''),
+        url: normalizeSupabaseUrl(global.SUPABASE_CONFIG.url),
         anonKey: global.SUPABASE_CONFIG.anonKey.trim(),
         projectKey: (global.SUPABASE_CONFIG.projectKey || 'nnb-house').trim(),
         source: 'file'
@@ -154,7 +164,7 @@
         const cfg = await res.json();
         if (cfg && cfg.url && cfg.anonKey) {
           return {
-            url: cfg.url.trim().replace(/\/$/, ''),
+            url: normalizeSupabaseUrl(cfg.url),
             anonKey: cfg.anonKey.trim(),
             projectKey: (cfg.projectKey || 'nnb-house').trim(),
             source: 'vercel-env'
@@ -170,7 +180,7 @@
 
   function saveManualConfig(url, anonKey, projectKey) {
     const clean = {
-      url: String(url || '').trim().replace(/\/$/, ''),
+      url: normalizeSupabaseUrl(url),
       anonKey: String(anonKey || '').trim(),
       projectKey: String(projectKey || 'nnb-house').trim() || 'nnb-house'
     };

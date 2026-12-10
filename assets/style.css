@@ -222,7 +222,7 @@ body.dark .cat-btn .cat-icon { filter: none; }
 .stat-tile.danger::before { background: var(--danger); }
 .stat-tile.info::before   { background: #3b82f6; }
 .stat-tile .label  { font-size:.75rem; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; padding-right:42px; }
-.stat-tile .value  { font-size:clamp(1.15rem,2.2vw,1.5rem); font-weight:700; color:var(--text); padding-right:46px; word-break:break-word; }
+.stat-tile .value  { font-size:clamp(1.05rem,1.8vw,1.45rem); font-weight:700; color:var(--text); padding-right:44px; white-space:nowrap; }
 .stat-tile .sub    { font-size:.75rem; color:var(--muted); padding-right:42px; }
 .stat-tile .ico    { position:absolute; right:14px; top:50%; transform:translateY(-50%); font-size:2.4rem; opacity:0.55; }
 body.dark .stat-tile .ico { opacity:0.85; }
