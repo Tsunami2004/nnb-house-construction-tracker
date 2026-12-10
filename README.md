@@ -1,9 +1,13 @@
 # NNB House – Construction Expense Tracker
 
-A fully offline, browser-based construction expense tracker built for the **NNB House** G+3 project (Mallapa Layout).
+A real-time, cross-device construction expense tracker built for the **NNB House** G+3 project (Mallapa Layout). Works seamlessly across **Laptop, Android, and iPhone** with instant cloud sync powered by **Supabase Realtime** and offline caching.
+
+🌐 **Live App:** [https://nnb-house-construction-tracker.vercel.app/](https://nnb-house-construction-tracker.vercel.app/)
 
 ## Features
 
+- ☁️ **Cross-Device Live Sync (Supabase Realtime)** — Add or edit entries on your Laptop, Android, or iPhone and see updates simultaneously on all devices (with offline queue fallback)
+- 📱 **Mobile-Friendly Navigation** — Responsive bottom navigation bar on Android & iPhone plus full desktop sidebar
 - 📊 **Dashboard** — Total spent, material cost, category breakdown, floor-wise chart
 - 🗂️ **Category Buttons** — Steel, Cement, Sand, Aggregate, Block, Plumbing, Electrical, Tiles, Paint, Kitchen Slab, Mason Charge, Waterproofing, Shuttering
 - 👷 **Mason Contract Tracker** — ₹3,400/sqft × 1,100 sqft = ₹37,40,000 total; tracks payments vs balance
@@ -14,63 +18,63 @@ A fully offline, browser-based construction expense tracker built for the **NNB 
 - 👷 **Vendors** — Auto-tracks spend per supplier
 - 💰 **Actual vs Paid Price** — Track bill amount vs amount actually paid (partial payments)
 - 🌙 **Dark / Light Theme** — Saved across sessions
-- 📥 **Export CSV** — Organised by category with subtotals and grand total
+- 📥 **Export CSV & JSON Backup** — Excel-ready CSV export and JSON backup/merge import
 - 🖨️ **Print** — Clean print layout
 
 ## Tech Stack
 
-- Pure **HTML + CSS + JavaScript** — zero dependencies, no build step
-- Data stored in **browser localStorage** — works fully offline
-- Deployable on **Vercel** as a static site
+- **HTML + CSS + JavaScript** — zero build step, vendored `@supabase/supabase-js` browser SDK
+- **Supabase (PostgreSQL + Realtime)** — shared cloud database & instant WebSocket updates across devices
+- **localStorage Cache + Offline Queue** — instant startup and automatic sync when back online
+- **Vercel** — static hosting + `/api/config` serverless endpoint for environment variables
 
 ## Project Structure
 
 ```
 nnb-house-construction-tracker/
 ├── index.html                  ← Main app
+├── api/
+│   └── config.js               ← Vercel serverless endpoint reading Supabase env vars
 ├── assets/
-│   ├── style.css               ← All styles (light + dark theme)
-│   ├── app.js                  ← All app logic
+│   ├── style.css               ← All styles (light + dark theme + mobile nav)
+│   ├── app.js                  ← App logic & cloud sync UI
+│   ├── vendor/
+│   │   └── supabase.js         ← Bundled @supabase/supabase-js browser SDK
 │   └── floorplans/
 │       └── 2nd-floor-plan.svg  ← Floor plan diagram
 ├── data/
-│   └── db.js                   ← Local database (localStorage)
+│   ├── db.js                   ← Local cache + database API
+│   ├── cloud-sync.js           ← Supabase Realtime sync & offline queue engine
+│   └── supabase-config.js      ← Optional static Supabase config fallback
+├── supabase/
+│   └── schema.sql              ← SQL schema & Realtime setup for Supabase
+├── package.json                ← @supabase/supabase-js dependency
 ├── vercel.json                 ← Vercel deployment config
 └── README.md
 ```
 
+## Setup Cross-Device Live Sync (Supabase + Vercel)
+
+1. Create a free project on [supabase.com](https://supabase.com)
+2. Open **SQL Editor → New Query**, paste the contents of [`supabase/schema.sql`](supabase/schema.sql), and click **Run**
+3. Copy your **Project URL** and **anon public key** from **Project Settings → API**
+4. In **Vercel → Project Settings → Environment Variables**, add:
+   - `SUPABASE_URL` = your Supabase Project URL
+   - `SUPABASE_ANON_KEY` = your Supabase anon public key
+5. Redeploy on Vercel (or open **Sync** in the app and paste the URL & Key directly)
+6. Open your laptop browser first so your existing entries automatically upload to Supabase, then open [https://nnb-house-construction-tracker.vercel.app/](https://nnb-house-construction-tracker.vercel.app/) on Android & iPhone — all devices stay in sync simultaneously!
+
 ## Running Locally
 
-Just open `index.html` in any browser — no server needed.
-
-```
-Double-click index.html
-```
-
-Or serve with any static server:
-
 ```bash
-# Python
-python -m http.server 8080
-
 # Node (npx)
 npx serve .
+
+# Python
+python -m http.server 8080
 ```
 
 Then open: `http://localhost:8080`
-
-## Deploy to Vercel
-
-1. Push this repo to GitHub
-2. Go to [vercel.com](https://vercel.com) → New Project → Import from GitHub
-3. Select this repo → Framework: **Other** → Deploy
-
-Done — no configuration needed.
-
-## Data & Privacy
-
-All data is stored **only in your browser's localStorage**. Nothing is sent to any server.
-To back up your data, use **Export CSV** from the sidebar.
 
 ---
 

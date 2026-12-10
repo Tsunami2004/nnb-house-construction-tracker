@@ -86,35 +86,60 @@ function loadDB() {
   if (dirty) saveDB(db);
   return db;
 }
-function saveDB(data)  { localStorage.setItem(DB_KEY, JSON.stringify(data)); }
-function resetDB()     { localStorage.removeItem(DB_KEY); return loadDB(); }
+function saveLocalOnlyDB(data) { localStorage.setItem(DB_KEY, JSON.stringify(data)); }
+function saveDB(data)          { saveLocalOnlyDB(data); }
+async function resetDB() {
+  localStorage.removeItem(DB_KEY);
+  const fresh = loadDB();
+  if (window.CloudSync && window.CloudSync.getState().config?.url) {
+    try { await window.CloudSync.pushFullSnapshot(fresh); } catch (_) {}
+  }
+  return fresh;
+}
+
+function generateEntryId(db) {
+  const tsId = Date.now() * 100 + Math.floor(Math.random() * 100);
+  const nextId = Math.max(db.nextId || 17, tsId);
+  db.nextId = nextId + 1;
+  return nextId;
+}
 
 function getAllEntries()            { return loadDB().entries; }
 function getEntriesByCategory(cat) { return getAllEntries().filter(e => e.category === cat); }
 
 function addEntry(entry) {
   const db = loadDB();
-  entry.id = db.nextId++;
+  entry.id = generateEntryId(db);
   if (entry.actualPrice === undefined) entry.actualPrice = entry.totalPrice;
   if (entry.paidPrice   === undefined) entry.paidPrice   = entry.totalPrice;
   db.entries.push(entry);
   saveDB(db);
+  if (window.CloudSync) window.CloudSync.queueUpsertEntry(entry);
   return entry;
 }
 function updateEntry(id, updated) {
   const db = loadDB();
-  const idx = db.entries.findIndex(e => e.id === id);
-  if (idx !== -1) db.entries[idx] = { ...db.entries[idx], ...updated, id };
-  saveDB(db);
+  const idx = db.entries.findIndex(e => Number(e.id) === Number(id));
+  if (idx !== -1) {
+    db.entries[idx] = { ...db.entries[idx], ...updated, id: Number(id) };
+    saveDB(db);
+    if (window.CloudSync) window.CloudSync.queueUpsertEntry(db.entries[idx]);
+  }
 }
 function deleteEntry(id) {
   const db = loadDB();
-  db.entries = db.entries.filter(e => e.id !== id);
+  db.entries = db.entries.filter(e => Number(e.id) !== Number(id));
   saveDB(db);
+  if (window.CloudSync) window.CloudSync.queueDeleteEntry(Number(id));
 }
 
 function getProjectInfo()        { return loadDB().projectInfo; }
-function updateProjectInfo(info) { const db = loadDB(); db.projectInfo = { ...db.projectInfo, ...info }; saveDB(db); }
+function updateProjectInfo(info) {
+  const db = loadDB();
+  db.projectInfo = { ...db.projectInfo, ...info };
+  saveDB(db);
+  if (window.CloudSync) window.CloudSync.queueSettingsSync();
+}
 function getCategories()         { return Object.keys(CATEGORY_META); }
 
 function getSummary() {
@@ -166,6 +191,7 @@ function saveMasonContractSettings(r, s) {
   db.projectInfo.masonRatePerSqft = parseFloat(r)||3400;
   db.projectInfo.totalSqft        = parseFloat(s)||1100;
   saveDB(db);
+  if (window.CloudSync) window.CloudSync.queueSettingsSync();
 }
 
 // ---- Plumbing Contract ----
@@ -186,9 +212,67 @@ function savePlumbingContractSettings(r, b) {
   db.projectInfo.plumbingRatePerBathroom = parseFloat(r)||10000;
   db.projectInfo.plumbingTotalBathrooms  = parseFloat(b)||4;
   saveDB(db);
+  if (window.CloudSync) window.CloudSync.queueSettingsSync();
 }
 
 // ---- Floor Plans ----
 function getFloorPlans() { const db=loadDB(); return db.floorPlans||JSON.parse(JSON.stringify(FLOOR_PLANS)); }
-function addFloorPlan(plan) { const db=loadDB(); if(!db.floorPlans)db.floorPlans=JSON.parse(JSON.stringify(FLOOR_PLANS)); plan.id='fp_'+Date.now(); db.floorPlans.push(plan); saveDB(db); return plan; }
-function deleteFloorPlan(id) { const db=loadDB(); if(!db.floorPlans)db.floorPlans=JSON.parse(JSON.stringify(FLOOR_PLANS)); db.floorPlans=db.floorPlans.filter(p=>p.id!==id); saveDB(db); }
+function addFloorPlan(plan) {
+  const db=loadDB();
+  if(!db.floorPlans) db.floorPlans=JSON.parse(JSON.stringify(FLOOR_PLANS));
+  plan.id='fp_'+Date.now();
+  db.floorPlans.push(plan);
+  saveDB(db);
+  if (window.CloudSync) window.CloudSync.queueSettingsSync();
+  return plan;
+}
+function deleteFloorPlan(id) {
+  const db=loadDB();
+  if(!db.floorPlans) db.floorPlans=JSON.parse(JSON.stringify(FLOOR_PLANS));
+  db.floorPlans=db.floorPlans.filter(p=>p.id!==id);
+  saveDB(db);
+  if (window.CloudSync) window.CloudSync.queueSettingsSync();
+}
+
+// ---- Backup Export / Import ----
+function exportBackupJSON() {
+  return JSON.stringify(loadDB(), null, 2);
+}
+async function importBackupJSON(rawText, mergeMode) {
+  const parsed = JSON.parse(rawText);
+  if (!parsed || !Array.isArray(parsed.entries)) throw new Error('Invalid backup file format');
+  const current = loadDB();
+  let nextDb;
+  if (mergeMode) {
+    const existingIds = new Set(current.entries.map(e => Number(e.id)));
+    const merged = [...current.entries];
+    parsed.entries.forEach(e => {
+      const copy = { ...e };
+      if (!copy.id || existingIds.has(Number(copy.id))) {
+        copy.id = generateEntryId(current);
+      }
+      existingIds.add(Number(copy.id));
+      merged.push(copy);
+    });
+    nextDb = {
+      ...current,
+      projectInfo: { ...current.projectInfo, ...(parsed.projectInfo || {}) },
+      floorPlans: parsed.floorPlans || current.floorPlans,
+      entries: merged,
+      nextId: Math.max(current.nextId || 17, merged.reduce((m, e) => Math.max(m, Number(e.id) + 1), 17))
+    };
+  } else {
+    nextDb = {
+      projectName: parsed.projectName || current.projectName || 'NNB House',
+      projectInfo: { ...current.projectInfo, ...(parsed.projectInfo || {}) },
+      floorPlans: parsed.floorPlans || current.floorPlans || JSON.parse(JSON.stringify(FLOOR_PLANS)),
+      entries: parsed.entries,
+      nextId: parsed.nextId || parsed.entries.reduce((m, e) => Math.max(m, Number(e.id) + 1), 17)
+    };
+  }
+  saveDB(nextDb);
+  if (window.CloudSync && window.CloudSync.getState().config?.url) {
+    await window.CloudSync.pushFullSnapshot(nextDb);
+  }
+  return nextDb;
+}

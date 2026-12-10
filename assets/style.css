@@ -221,9 +221,9 @@ body.dark .cat-btn .cat-icon { filter: none; }
 .stat-tile.accent::before { background: var(--accent); }
 .stat-tile.danger::before { background: var(--danger); }
 .stat-tile.info::before   { background: #3b82f6; }
-.stat-tile .label  { font-size:.75rem; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; }
-.stat-tile .value  { font-size:1.5rem; font-weight:700; color:var(--text); }
-.stat-tile .sub    { font-size:.75rem; color:var(--muted); }
+.stat-tile .label  { font-size:.75rem; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; padding-right:42px; }
+.stat-tile .value  { font-size:clamp(1.15rem,2.2vw,1.5rem); font-weight:700; color:var(--text); padding-right:46px; word-break:break-word; }
+.stat-tile .sub    { font-size:.75rem; color:var(--muted); padding-right:42px; }
 .stat-tile .ico    { position:absolute; right:14px; top:50%; transform:translateY(-50%); font-size:2.4rem; opacity:0.55; }
 body.dark .stat-tile .ico { opacity:0.85; }
 
@@ -458,6 +458,47 @@ body.dark .mason-live::before { background:#c4b5fd; }
   font-size:.78rem; font-weight:700; color:var(--text);
 }
 
+/* ---- Cloud Sync Pill ---- */
+.sync-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 24px;
+  padding: 5px 11px;
+  font-size: .76rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1.5px solid rgba(255,255,255,.35);
+  background: rgba(255,255,255,.16);
+  color: #fff;
+  white-space: nowrap;
+  transition: all .2s;
+}
+.card .sync-pill {
+  color: var(--text);
+  background: var(--card2);
+  border-color: var(--border);
+  cursor: default;
+}
+.sync-pill .sync-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fbbf24;
+  flex-shrink: 0;
+}
+.sync-pill.synced .sync-dot   { background: #34d399; box-shadow: 0 0 6px #34d399; }
+.sync-pill.syncing .sync-dot,
+.sync-pill.connecting .sync-dot { background: #fbbf24; animation: pulseDot 1s infinite; }
+.sync-pill.offline .sync-dot,
+.sync-pill.error .sync-dot    { background: #f87171; }
+.sync-pill.local .sync-dot    { background: #cbd5e1; }
+
+/* ---- Mobile Bottom Navigation ---- */
+.mobile-nav {
+  display: none;
+}
+
 /* ---- Responsive ---- */
 @media (max-width:900px) {
   .chart-row { grid-template-columns:1fr; }
@@ -465,13 +506,60 @@ body.dark .mason-live::before { background:#c4b5fd; }
 }
 @media (max-width:680px) {
   .sidebar { display:none; }
+  .topbar { padding: 0 12px; gap: 8px; }
   .topbar nav { display:none; }
-  .main-content { padding:14px; }
+  .topbar .logo .brand { font-size: .98rem; }
+  .topbar .logo .sub { font-size: .62rem; }
+  .theme-toggle, .sync-pill { padding: 4px 9px; font-size: .72rem; }
+  .main-content { padding:14px 12px 86px; }
+  .form-group input,
+  .form-group select,
+  .form-group textarea { font-size: 16px; }
+  .mobile-nav {
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 300;
+    background: var(--sidebar-bg);
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -2px 12px rgba(0,0,0,.12);
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 4px 6px calc(4px + env(safe-area-inset-bottom, 0px));
+    gap: 2px;
+  }
+  .mobile-nav::-webkit-scrollbar { display: none; }
+  .mobile-nav-item {
+    flex: 0 0 auto;
+    min-width: 62px;
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 6px 8px;
+    border-radius: 10px;
+    font-size: .65rem;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .mobile-nav-item span:first-child { font-size: 1.15rem; line-height: 1.1; }
+  .mobile-nav-item.active {
+    background: var(--active-bg);
+    color: var(--primary);
+  }
 }
 
 /* ---- Print ---- */
 @media print {
-  .topbar, .sidebar, .btn, .filters-bar, .modal-overlay, #toast,
+  .topbar, .sidebar, .mobile-nav, .btn, .filters-bar, .modal-overlay, #toast,
   .cat-grid, .theme-toggle { display:none !important; }
   .main-content { padding:0; }
   .card { box-shadow:none; border:1px solid #ddd; }

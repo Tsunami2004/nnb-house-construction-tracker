@@ -15,7 +15,7 @@ function toggleTheme() { applyTheme(document.body.classList.contains('dark')?'li
 /* ---- NAVIGATION ---- */
 function navigate(page) {
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
-  document.querySelectorAll('.menu-item, .topbar nav a').forEach(m=>m.classList.remove('active'));
+  document.querySelectorAll('.menu-item, .topbar nav a, .mobile-nav-item').forEach(m=>m.classList.remove('active'));
   document.getElementById('page-'+page).classList.add('active');
   document.querySelectorAll('[data-page="'+page+'"]').forEach(el=>el.classList.add('active'));
   if(page==='dashboard')  renderDashboard();
@@ -26,6 +26,7 @@ function navigate(page) {
   if(page==='floorplan')  renderFloorPlanPage();
   if(page==='mason')      renderMasonPage();
   if(page==='plumbing')   renderPlumbingPage();
+  if(page==='settings')   { loadProjectInfo(); renderSyncSettings(); }
 }
 
 /* ---- HELPERS ---- */
@@ -495,6 +496,7 @@ function refreshAll() {
   if(pg==='categories') renderCategoryPage();
   if(pg==='mason')      renderMasonPage();
   if(pg==='plumbing')   renderPlumbingPage();
+  if(pg==='floorplan')  renderFloorPlanPage();
   // If the category detail modal was open, re-open it with fresh data
   if(_openCategoryDetail) {
     openCategoryDetail(_openCategoryDetail);
@@ -565,6 +567,7 @@ function renderAnalytics() {
     masonEl.textContent=fmt(mc.paid);
     document.getElementById('mason-entries-count').textContent=getEntriesByCategory('Mason Charge').length+' payment entries';
     const f=(id,v)=>{ const el=document.getElementById(id); if(el)el.textContent=v; };
+    f('mason-running-total2',fmt(mc.paid));
     f('mason-analytics-balance',fmt(mc.balance));
     f('mason-analytics-contract',fmt(mc.totalContract));
     f('mason-analytics-pct',mc.pctPaid.toFixed(1)+'%');
@@ -837,12 +840,246 @@ function handleFpUpload(input){
 }
 
 /* ================================================================
+   CLOUD SYNC & BACKUP
+   ================================================================ */
+const SUPABASE_SCHEMA_SQL = `-- Run in Supabase Dashboard -> SQL Editor -> New Query
+create table if not exists public.entries (
+  id             bigint primary key,
+  project_key    text not null default 'nnb-house',
+  date           text not null,
+  category       text not null,
+  material       text not null,
+  vendor         text not null default '',
+  quantity       double precision not null default 0,
+  unit           text not null default 'nos',
+  rate           double precision not null default 0,
+  labour_charge  double precision not null default 0,
+  material_price double precision not null default 0,
+  actual_price   double precision not null default 0,
+  paid_price     double precision not null default 0,
+  total_price    double precision not null default 0,
+  floor          text not null default 'Foundation',
+  notes          text not null default '',
+  updated_at     timestamptz not null default now()
+);
+
+create index if not exists entries_project_key_idx on public.entries (project_key);
+
+create table if not exists public.project_settings (
+  project_key   text primary key,
+  project_name  text not null default 'NNB House',
+  project_info  jsonb not null default '{}'::jsonb,
+  floor_plans   jsonb not null default '[]'::jsonb,
+  updated_at    timestamptz not null default now()
+);
+
+alter table public.entries enable row level security;
+alter table public.project_settings enable row level security;
+
+drop policy if exists "Public read entries" on public.entries;
+create policy "Public read entries" on public.entries for select using (true);
+drop policy if exists "Public write entries" on public.entries;
+create policy "Public write entries" on public.entries for all using (true) with check (true);
+
+drop policy if exists "Public read project_settings" on public.project_settings;
+create policy "Public read project_settings" on public.project_settings for select using (true);
+drop policy if exists "Public write project_settings" on public.project_settings;
+create policy "Public write project_settings" on public.project_settings for all using (true) with check (true);
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'entries'
+  ) then
+    alter publication supabase_realtime add table public.entries;
+  end if;
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'project_settings'
+  ) then
+    alter publication supabase_realtime add table public.project_settings;
+  end if;
+end $$;`;
+
+function renderSyncStatus(info) {
+  const s = info || (window.CloudSync ? window.CloudSync.getState() : { status: 'local', pending: 0, config: {} });
+  const labelMap = {
+    synced: s.pending > 0 ? `Syncing (${s.pending})` : 'Live Sync',
+    syncing: 'Syncing…',
+    connecting: 'Connecting…',
+    offline: s.pending > 0 ? `Offline (${s.pending})` : 'Offline',
+    error: 'Sync Error',
+    local: 'Local Only'
+  };
+  const label = labelMap[s.status] || 'Local Only';
+  const cls = 'sync-pill ' + (s.status || 'local');
+
+  const topBtn = document.getElementById('sync-status-btn');
+  const topTxt = document.getElementById('sync-status-text');
+  if (topBtn && topTxt) {
+    topBtn.className = cls;
+    topTxt.textContent = label;
+    topBtn.title = s.errorMsg ? `Sync Error: ${s.errorMsg}` : 'Click to sync or open Cloud Sync settings';
+  }
+
+  const setPill = document.getElementById('settings-sync-pill');
+  const setTxt = document.getElementById('settings-sync-text');
+  if (setPill && setTxt) {
+    setPill.className = cls;
+    setTxt.textContent = label;
+  }
+
+  const metaEl = document.getElementById('sync-meta-info');
+  if (metaEl) {
+    const srcMap = {
+      'vercel-env': 'Vercel Environment Variables',
+      'file': 'data/supabase-config.js',
+      'browser': 'Saved in this browser',
+      'none': 'Not configured yet'
+    };
+    const lastStr = s.lastSync ? new Date(s.lastSync).toLocaleString('en-IN') : 'Never';
+    metaEl.innerHTML = `Source: <strong>${srcMap[s.config?.source] || 'None'}</strong> &nbsp;|&nbsp; Last synced: <strong>${lastStr}</strong>`
+      + (s.pending > 0 ? ` &nbsp;|&nbsp; Pending changes: <strong>${s.pending}</strong>` : '')
+      + (s.errorMsg ? `<br><span style="color:var(--danger)">Error: ${s.errorMsg}</span>` : '');
+  }
+}
+
+function renderSyncSettings() {
+  const pre = document.getElementById('supabase-sql-preview');
+  if (pre && !pre.textContent) pre.textContent = SUPABASE_SCHEMA_SQL;
+  if (!window.CloudSync) return;
+  const s = window.CloudSync.getState();
+  const urlEl = document.getElementById('sync-sb-url');
+  const keyEl = document.getElementById('sync-sb-key');
+  const pkEl = document.getElementById('sync-project-key');
+  if (urlEl && !urlEl.value && s.config?.url) urlEl.value = s.config.url;
+  if (keyEl && !keyEl.value && s.config?.anonKey) keyEl.value = s.config.anonKey;
+  if (pkEl && s.config?.projectKey) pkEl.value = s.config.projectKey;
+  renderSyncStatus(s);
+}
+
+function handleSyncBadgeClick() {
+  if (!window.CloudSync) { navigate('settings'); return; }
+  const s = window.CloudSync.getState();
+  if (s.status === 'local' || s.status === 'error') {
+    navigate('settings');
+  } else {
+    manualCloudSync();
+  }
+}
+
+async function saveCloudSyncSettings() {
+  if (!window.CloudSync) return;
+  const url = document.getElementById('sync-sb-url').value.trim();
+  const key = document.getElementById('sync-sb-key').value.trim();
+  const pk  = document.getElementById('sync-project-key').value.trim() || 'nnb-house';
+  if (!url || !key) {
+    toast('⚠️ Please enter both Supabase URL and Anon Key', '#e74c3c');
+    return;
+  }
+  toast('🔄 Connecting to Supabase...');
+  const ok = await window.CloudSync.saveManualConfig(url, key, pk);
+  renderSyncSettings();
+  if (ok && window.CloudSync.getState().status === 'synced') {
+    toast('✅ Connected & synced across devices!');
+  } else {
+    toast('⚠️ Could not verify connection — check SQL schema & keys', '#e74c3c');
+  }
+}
+
+async function manualCloudSync() {
+  if (!window.CloudSync) return;
+  const s = window.CloudSync.getState();
+  if (!s.config?.url) {
+    navigate('settings');
+    toast('⚠️ Configure Supabase first for cross-device sync', '#f5a623');
+    return;
+  }
+  await window.CloudSync.syncNow(false);
+  if (window.CloudSync.getState().status === 'synced') {
+    toast('✅ Synced with cloud!');
+  } else {
+    toast('⚠️ Sync failed — check connection', '#e74c3c');
+  }
+}
+
+async function clearCloudSyncSettings() {
+  if (!window.CloudSync) return;
+  document.getElementById('sync-sb-url').value = '';
+  document.getElementById('sync-sb-key').value = '';
+  await window.CloudSync.clearManualConfig();
+  renderSyncSettings();
+  toast('Browser override cleared');
+}
+
+function copySupabaseSQL() {
+  navigator.clipboard.writeText(SUPABASE_SCHEMA_SQL).then(
+    () => toast('📋 SQL copied! Paste in Supabase SQL Editor'),
+    () => toast('⚠️ Copy failed — select text manually', '#e74c3c')
+  );
+}
+
+function downloadBackupJSON() {
+  const json = exportBackupJSON();
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'NNB_house_backup_' + today() + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('📤 JSON backup downloaded!');
+}
+
+function handleImportBackupJSON(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async e => {
+    try {
+      const mergeMode = confirm('Click OK to MERGE entries with current data (recommended), or Cancel to REPLACE all data.');
+      await importBackupJSON(e.target.result, mergeMode);
+      refreshAll();
+      loadProjectInfo();
+      toast('✅ Backup imported & synced!');
+    } catch (err) {
+      toast('⚠️ Invalid backup file: ' + (err.message || err), '#e74c3c');
+    } finally {
+      input.value = '';
+    }
+  };
+  reader.readAsText(file);
+}
+
+async function handleResetDB() {
+  if (!confirm('Reset ALL data to initial 16 records? This will also update cloud sync if connected.')) return;
+  await resetDB();
+  refreshAll();
+  loadProjectInfo();
+  toast('🔄 Reset to initial data');
+}
+
+/* ================================================================
    INIT
    ================================================================ */
 document.addEventListener('DOMContentLoaded', ()=>{
   initTheme();
   navigate('dashboard');
   loadProjectInfo();
+  renderSyncSettings();
+
+  if (window.CloudSync) {
+    window.CloudSync.onUpdate(info => {
+      renderSyncStatus(info);
+      if (info.dataChanged) {
+        refreshAll();
+        loadProjectInfo();
+        renderSyncSettings();
+      }
+    });
+    window.CloudSync.init();
+  }
 
   const cats=getCategories();
   const catSel=document.getElementById('entry-category');

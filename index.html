@@ -29,6 +29,9 @@
     <a href="#" data-page="settings"   onclick="navigate('settings');return false">⚙️ Project</a>
   </nav>
   <div class="topbar-right">
+    <button class="sync-pill local" id="sync-status-btn" onclick="handleSyncBadgeClick()" title="Click for Cloud Sync settings or manual refresh">
+      <span class="sync-dot"></span><span id="sync-status-text">Local Only</span>
+    </button>
     <button class="theme-toggle" id="theme-btn" onclick="toggleTheme()">🌙 Dark Mode</button>
   </div>
 </header>
@@ -326,11 +329,71 @@
     <!-- ===================================================== PROJECT INFO -->
     <section id="page-settings" class="page">
       <div class="page-header">
-        <div><h2>⚙️ Project Information</h2>
-          <div class="breadcrumb">Basic details and danger zone</div>
+        <div><h2>⚙️ Project Information &amp; Cloud Sync</h2>
+          <div class="breadcrumb">Real-time sync across Laptop, Android &amp; iPhone, plus project details</div>
         </div>
       </div>
-      <div class="card" style="max-width:580px">
+
+      <!-- CLOUD SYNC CARD -->
+      <div class="card" style="max-width:680px;border-left:4px solid var(--primary)">
+        <div class="card-title">
+          ☁️ Cross-Device Live Sync (Supabase)
+          <span class="sync-pill local" id="settings-sync-pill" style="margin-left:auto"><span class="sync-dot"></span><span id="settings-sync-text">Not Configured</span></span>
+        </div>
+        <p style="font-size:.84rem;color:var(--muted);margin-bottom:12px;line-height:1.5">
+          Connect a free <strong>Supabase</strong> project so every entry added on your Laptop, Android, or iPhone updates all devices simultaneously in real time.
+        </p>
+        <div id="sync-meta-info" style="font-size:.78rem;color:var(--muted);margin-bottom:12px"></div>
+        <div class="form-grid">
+          <div class="form-group" style="grid-column:1/-1">
+            <label>Supabase Project URL</label>
+            <input id="sync-sb-url" type="url" placeholder="https://xxxxxxxxxxxx.supabase.co"/>
+          </div>
+          <div class="form-group" style="grid-column:1/-1">
+            <label>Supabase Anon / Publishable Key</label>
+            <input id="sync-sb-key" type="password" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."/>
+          </div>
+          <div class="form-group">
+            <label>Shared Project ID</label>
+            <input id="sync-project-key" type="text" value="nnb-house" placeholder="nnb-house"/>
+          </div>
+        </div>
+        <div class="form-actions" style="justify-content:flex-start;flex-wrap:wrap">
+          <button class="btn btn-primary" onclick="saveCloudSyncSettings()">🔗 Connect &amp; Sync</button>
+          <button class="btn btn-ghost" onclick="manualCloudSync()">🔄 Sync Now</button>
+          <button class="btn btn-ghost" onclick="clearCloudSyncSettings()">✖ Disconnect Browser Override</button>
+        </div>
+
+        <details style="margin-top:14px;background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:10px 12px">
+          <summary style="cursor:pointer;font-weight:700;font-size:.84rem">📖 One-time Supabase Setup (2 minutes)</summary>
+          <ol style="margin:10px 0 10px 18px;font-size:.8rem;line-height:1.65;color:var(--muted)">
+            <li>Create a free project at <strong>supabase.com</strong> → open <strong>SQL Editor</strong> → paste &amp; run the SQL below.</li>
+            <li>Go to <strong>Project Settings → API</strong> (or Connect) and copy your <strong>Project URL</strong> &amp; <strong>anon public key</strong>.</li>
+            <li>Either add <code>SUPABASE_URL</code> &amp; <code>SUPABASE_ANON_KEY</code> in <strong>Vercel → Settings → Environment Variables</strong> and redeploy (all phones connect automatically!), <em>or</em> paste them above on each device.</li>
+          </ol>
+          <div style="display:flex;justify-content:flex-end;margin-bottom:6px">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="copySupabaseSQL()">📋 Copy SQL Schema</button>
+          </div>
+          <pre id="supabase-sql-preview" style="font-size:.72rem;overflow:auto;max-height:180px;background:var(--input-bg);border:1px solid var(--border);padding:8px;border-radius:6px;line-height:1.45"></pre>
+        </details>
+      </div>
+
+      <!-- BACKUP / RESTORE -->
+      <div class="card" style="max-width:680px">
+        <div class="card-title">💾 JSON Backup &amp; Restore</div>
+        <p style="font-size:.83rem;color:var(--muted);margin-bottom:12px">
+          Download all entries as a JSON backup or merge entries exported from another browser/device.
+        </p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <button class="btn btn-ghost" onclick="downloadBackupJSON()">📤 Export JSON Backup</button>
+          <label class="btn btn-ghost" style="cursor:pointer">
+            📥 Import / Merge JSON
+            <input type="file" accept="application/json,.json" style="display:none" onchange="handleImportBackupJSON(this)"/>
+          </label>
+        </div>
+      </div>
+
+      <div class="card" style="max-width:680px">
         <div class="card-title">🏠 Project Details</div>
         <div class="form-grid">
           <div class="form-group"><label>Owner Name</label><input id="pi-owner" type="text" placeholder="Owner's name"/></div>
@@ -340,12 +403,12 @@
         </div>
         <div class="form-actions"><button class="btn btn-primary" onclick="saveProjectInfo()">💾 Save Info</button></div>
       </div>
-      <div class="card" style="max-width:580px;border-left:4px solid var(--danger)">
+      <div class="card" style="max-width:680px;border-left:4px solid var(--danger)">
         <div class="card-title" style="color:var(--danger)">⚠️ Danger Zone</div>
         <p style="font-size:.86rem;color:var(--muted);margin-bottom:14px">
           Resets ALL records to the original pre-loaded data. This cannot be undone.
         </p>
-        <button class="btn btn-danger" onclick="if(confirm('Reset ALL data? Cannot be undone!')){resetDB();location.reload();}">
+        <button class="btn btn-danger" onclick="handleResetDB()">
           🔄 Reset to Initial Data
         </button>
       </div>
@@ -776,10 +839,26 @@
   </div>
 </div>
 
+<!-- Mobile Bottom Navigation -->
+<nav class="mobile-nav" aria-label="Mobile Navigation">
+  <button class="mobile-nav-item active" data-page="dashboard"  onclick="navigate('dashboard')"><span>📊</span><span>Home</span></button>
+  <button class="mobile-nav-item"        data-page="categories" onclick="navigate('categories')"><span>🗂️</span><span>Categories</span></button>
+  <button class="mobile-nav-item"        data-page="records"    onclick="navigate('records')"><span>📋</span><span>Records</span></button>
+  <button class="mobile-nav-item"        data-page="mason"      onclick="navigate('mason')"><span>👷</span><span>Mason</span></button>
+  <button class="mobile-nav-item"        data-page="plumbing"   onclick="navigate('plumbing')"><span>🔧</span><span>Plumbing</span></button>
+  <button class="mobile-nav-item"        data-page="analytics"  onclick="navigate('analytics')"><span>📈</span><span>Analytics</span></button>
+  <button class="mobile-nav-item"        data-page="vendors"    onclick="navigate('vendors')"><span>💼</span><span>Vendors</span></button>
+  <button class="mobile-nav-item"        data-page="floorplan"  onclick="navigate('floorplan')"><span>🗺️</span><span>Plan</span></button>
+  <button class="mobile-nav-item"        data-page="settings"   onclick="navigate('settings')"><span>☁️</span><span>Sync</span></button>
+</nav>
+
 <!-- Toast -->
 <div id="toast"></div>
 
 <!-- Scripts -->
+<script src="assets/vendor/supabase.js"></script>
+<script src="data/supabase-config.js"></script>
+<script src="data/cloud-sync.js"></script>
 <script src="data/db.js"></script>
 <script src="assets/app.js"></script>
 </body>

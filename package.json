@@ -1,0 +1,23 @@
+{
+  "name": "civil-project",
+  "version": "1.0.0",
+  "description": "A fully offline, browser-based construction expense tracker built for the **NNB House** G+3 project (Mallapa Layout).",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Tsunami2004/nnb-house-construction-tracker.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/Tsunami2004/nnb-house-construction-tracker/issues"
+  },
+  "homepage": "https://github.com/Tsunami2004/nnb-house-construction-tracker#readme",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0"
+  }
+}
